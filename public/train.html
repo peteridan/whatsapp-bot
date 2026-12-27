@@ -70,6 +70,7 @@ you do well|Thank you, I appreciate<br />
       <div class="flex gap-3">
         <button id="bulkBtn" class="bg-green-600 hover:bg-green-500 text-white px-8 py-4 rounded-xl font-bold text-base transition shadow-lg">Import Training Words</button>
         <button id="clearBtn" class="bg-gray-700 hover:bg-gray-600 text-white px-8 py-4 rounded-xl font-bold text-base transition">Clear</button>
+        <button id="deleteAllBtn" class="bg-red-600 hover:bg-red-500 text-white px-8 py-4 rounded-xl font-bold text-base transition">Delete All Training Words</button>
       </div>
       <p id="bulkHint" class="text-xs text-gray-500 mt-3"></p>
     </div>
@@ -99,6 +100,7 @@ const bulkBtn = document.getElementById('bulkBtn');
 const bulkHint = document.getElementById('bulkHint');
 const clearBtn = document.getElementById('clearBtn');
 const clearQuotesBtn = document.getElementById('clearQuotesBtn');
+const deleteAllBtn = document.getElementById('deleteAllBtn');
 let savedQuotes = [];
 
 async function checkStatus() {
@@ -202,6 +204,26 @@ async function importBulk() {
   bulkInput.value = '';
 }
 
+async function deleteAllTriggers() {
+  if (!confirm('Delete ALL training words? This cannot be undone.')) return;
+  try {
+    const r = await fetch(`${API_BASE}/api/triggers`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ action: 'deleteAll' })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      bulkHint.textContent = 'All training words deleted.';
+      bulkInput.value = '';
+    } else {
+      bulkHint.textContent = 'Delete failed: ' + (d.error || 'unknown error');
+    }
+  } catch (e) {
+    bulkHint.textContent = 'Error: ' + e.message;
+  }
+}
+
 async function clearQuotes() {
   await fetch(`${API_BASE}/api/quotes/clear`, { method: 'POST' });
   savedQuotes = [];
@@ -227,6 +249,7 @@ userInput.addEventListener('keypress', (e) => { if (e.key === 'Enter' && !e.shif
 bulkBtn.onclick = importBulk;
 clearBtn.onclick = () => { bulkInput.value = ''; bulkHint.textContent = ''; };
 clearQuotesBtn.onclick = clearQuotes;
+deleteAllBtn.onclick = deleteAllTriggers;
 
 checkStatus();
 setInterval(checkStatus, 30000);
