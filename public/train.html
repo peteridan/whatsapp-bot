@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Bot Training Center — Large</title>
+<title>Bot Training Center</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
 <style>
@@ -17,10 +17,15 @@
   .online { background: #22c55e; box-shadow: 0 0 10px #22c55e; }
   .offline { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
   textarea { resize: vertical; font-family: inherit; }
+  .trigger-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #374151; }
+  .trigger-row:last-child { border-bottom: none; }
+  .kw { font-weight: 600; color: #60a5fa; }
+  .rp { color: #e5e7eb; font-size: 14px; }
+  .btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
 </style>
 </head>
 <body class="min-h-screen flex flex-col py-6 px-4 sm:px-6 lg:px-8">
-  <div class="max-w-5xl mx-auto">
+  <div class="max-w-6xl mx-auto">
     <div class="flex items-center justify-between mb-8">
       <div>
         <h1 class="text-3xl font-extrabold text-white tracking-tight">Bot Training Center</h1>
@@ -32,8 +37,16 @@
       </div>
     </div>
 
-    <!-- Chat tester (large) -->
+    <!-- Chat tester -->
     <div class="bg-gray-900/60 border border-gray-700 rounded-2xl p-8 mb-8 shadow-2xl">
+      <div class="flex items-start justify-between mb-6">
+        <div>
+          <h2 class="text-xl font-bold text-white mb-2">Test Train Words</h2>
+          <p class="text-sm text-gray-400">Type a message to see which training reply the bot would send.</p>
+        </div>
+        <span id="testStatus" class="text-xs text-gray-500"></span>
+      </div>
+
       <div class="flex flex-col lg:flex-row lg:items-start gap-4 mb-6">
         <div class="flex-1 lg:flex-none lg:w-96">
           <label class="block text-sm font-semibold text-gray-300 mb-2">Chat ID (leave blank for default)</label>
@@ -42,47 +55,72 @@
         </div>
       </div>
 
-      <div id="chatArea" class="space-y-4 max-h-[70vh] overflow-y-auto pr-4 mb-6">
-        <div class="bot-msg msg-bubble mb-1">Welcome! Type a message to test the bot. Try Nigerian Pidgin like <em class="text-blue-300">"How far na"</em> or <em class="text-blue-300">"Wetin dey sup"</em>.</div>
+      <div id="chatArea" class="space-y-4 max-h-[60vh] overflow-y-auto pr-4 mb-6">
+        <div class="bot-msg msg-bubble mb-1">Welcome! Type a message to test your training words. Try <em class="text-blue-300">"how far na"</em> or <em class="text-blue-300">"wetin dey sup"</em>.</div>
       </div>
 
       <div class="flex flex-col sm:flex-row gap-3">
         <textarea id="userInput" rows="3" placeholder="Type a message (e.g. how far na, wetin happen, no wahala)..."
-          class="flex-1 bg-gray-800 border border-gray-600 rounded-xl px-5 py-4 text-white text-base focus:ring-2 focus:ring-blue-500 outline-none transition" 
+          class="flex-1 bg-gray-800 border border-gray-600 rounded-xl px-5 py-4 text-white text-base focus:ring-2 focus:ring-blue-500 outline-none transition"
           oninput="this.style.height = 'auto'; this.style.height = this.scrollHeight + 'px';"></textarea>
         <button id="sendBtn" class="bg-blue-600 hover:bg-blue-500 text-white px-10 py-4 rounded-xl font-bold text-base transition shadow-lg shadow-blue-900/20">Send</button>
       </div>
       <p class="text-xs text-gray-500 mt-2">Press Enter to send · Shift+Enter for new line</p>
     </div>
 
-    <!-- Bulk training words -->
+    <!-- Trigger manager -->
     <div class="bg-gray-900/60 border border-gray-700 rounded-2xl p-8 mb-8 shadow-2xl">
-      <h2 class="text-2xl font-bold text-white mb-6">Bulk Add Training Words</h2>
-      <p class="text-gray-400 text-sm mb-4">Paste one keyword and reply per line, separated by <code class="text-blue-400">|</code> (pipe). Example:</p>
-      <div class="bg-gray-800 border border-gray-600 rounded-lg p-4 mb-6 font-mono text-sm text-gray-300">
-how far na|I dey fine, thank you<br />
-wetin dey sup|Nothing much, just chilling<br />
-no wahala|No problem at all<br />
-you do well|Thank you, I appreciate<br />
-</div>
-      <textarea id="bulkInput" rows="8" placeholder="how far na|I dey fine, thank you&#10;wetin dey sup|Nothing much&#10;..."
-        class="w-full bg-gray-800 border border-gray-600 rounded-xl px-5 py-4 text-white text-base focus:ring-2 focus:ring-blue-500 outline-none transition mb-4"></textarea>
-      <div class="flex gap-3">
-        <button id="bulkBtn" class="bg-green-600 hover:bg-green-500 text-white px-8 py-4 rounded-xl font-bold text-base transition shadow-lg">Import Training Words</button>
-        <button id="clearBtn" class="bg-gray-700 hover:bg-gray-600 text-white px-8 py-4 rounded-xl font-bold text-base transition">Clear</button>
-        <button id="deleteAllBtn" class="bg-red-600 hover:bg-red-500 text-white px-8 py-4 rounded-xl font-bold text-base transition">Delete All Training Words</button>
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+        <div>
+          <h2 class="text-xl font-bold text-white mb-2">Manage Training Words</h2>
+          <p class="text-sm text-gray-400">One keyword can have many replies. The bot picks one at random when triggered.</p>
+        </div>
+        <div class="flex gap-3 w-full lg:w-auto">
+          <input type="text" id="searchTriggers" placeholder="Search triggers…"
+            class="flex-1 bg-gray-800 border border-gray-600 rounded-xl px-4 py-3 text-white text-sm focus:ring-2 focus:ring-blue-500 outline-none transition" />
+        </div>
       </div>
-      <p id="bulkHint" class="text-xs text-gray-500 mt-3"></p>
+
+      <div class="flex gap-3 mb-6">
+        <button id="bulkBtn" class="bg-green-600 hover:bg-green-500 text-white px-8 py-4 rounded-xl font-bold text-base transition shadow-lg shadow-green-900/20">Import Training Words</button>
+        <button id="clearBtn" class="bg-gray-700 hover:bg-gray-600 text-white px-8 py-4 rounded-xl font-bold text-base transition">Clear</button>
+        <button id="deleteAllBtn" class="bg-red-600 hover:bg-red-500 text-white px-8 py-4 rounded-xl font-bold text-base transition">Delete All</button>
+      </div>
+
+      <textarea id="bulkInput" rows="6" placeholder="Paste one keyword|reply per line&#10;how far na|I dey fine, thank you&#10;wetin dey sup|Nothing much, just chilling&#10;hi|Hey!&#10;hi|How are you doing today?"
+        class="w-full bg-gray-800 border border-gray-600 rounded-xl px-5 py-4 text-white text-base focus:ring-2 focus:ring-blue-500 outline-none transition mb-6"
+        oninput="this.style.height = 'auto'; this.style.height = this.scrollHeight + 'px';"></textarea>
+
+      <p class="text-xs text-gray-500 mb-4">Format: <code class="text-blue-400">keyword|reply</code> · one per line · multiple replies for same keyword are allowed</p>
+      <p id="bulkHint" class="text-xs text-gray-500 mb-6"></p>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-left">
+          <thead>
+            <tr class="border-b border-gray-700">
+              <th class="pb-3 text-xs font-semibold text-gray-400 uppercase">Keyword</th>
+              <th class="pb-3 text-xs font-semibold text-gray-400 uppercase">Replies</th>
+              <th class="pb-3 text-xs font-semibold text-gray-400 uppercase text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="triggersList" class="divide-y divide-gray-800">
+            <tr><td colspan="3" class="p-4 text-center text-gray-500">Loading triggers…</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
-    <!-- Saved training quotes (large) -->
+    <!-- Saved quotes -->
     <div class="bg-gray-900/60 border border-gray-700 rounded-2xl p-8 shadow-2xl">
       <div class="flex items-center justify-between mb-6">
-        <h2 class="text-2xl font-bold text-white">Saved Training Quotes</h2>
+        <div>
+          <h2 class="text-xl font-bold text-white mb-2">Saved Training Quotes</h2>
+          <p class="text-sm text-gray-400">Replies you marked as good during testing.</p>
+        </div>
         <button id="clearQuotesBtn" class="text-sm text-red-400 hover:text-red-300 underline">Clear all</button>
       </div>
       <div id="quotesList" class="space-y-3 text-base">
-        <div class="text-gray-500 italic">No quotes saved yet. Send a message and click "Save" on a good response, or bulk import above.</div>
+        <div class="text-gray-500 italic">Loading quotes…</div>
       </div>
     </div>
   </div>
@@ -94,26 +132,41 @@ const userInput = document.getElementById('userInput');
 const sendBtn = document.getElementById('sendBtn');
 const statusDot = document.getElementById('statusDot');
 const statusText = document.getElementById('statusText');
+const testStatus = document.getElementById('testStatus');
 const quotesList = document.getElementById('quotesList');
+const triggersList = document.getElementById('triggersList');
 const bulkInput = document.getElementById('bulkInput');
 const bulkBtn = document.getElementById('bulkBtn');
 const bulkHint = document.getElementById('bulkHint');
+const searchTriggers = document.getElementById('searchTriggers');
 const clearBtn = document.getElementById('clearBtn');
 const clearQuotesBtn = document.getElementById('clearQuotesBtn');
 const deleteAllBtn = document.getElementById('deleteAllBtn');
 let savedQuotes = [];
+let allTriggers = [];
+
+async function api(path, opts = {}) {
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: { 'Content-Type': 'application/json', ...opts.headers },
+    ...opts
+  });
+  return res.json();
+}
 
 async function checkStatus() {
   try {
-    const r = await fetch(`${API_BASE}/api/status`);
-    const d = await r.json();
+    const d = await api('/api/status');
     statusDot.className = d.online ? 'status-dot online' : 'status-dot offline';
     statusText.textContent = d.online ? 'Bot online' : 'Bot offline';
     statusText.className = d.online ? 'text-green-400' : 'text-red-400';
+    testStatus.textContent = d.online ? '' : '(bot offline — training words still saved)';
+    testStatus.className = d.online ? 'text-xs text-green-400' : 'text-xs text-red-400';
   } catch (e) {
     statusDot.className = 'status-dot offline';
     statusText.textContent = 'Cannot reach server';
     statusText.className = 'text-red-400';
+    testStatus.textContent = '(server unreachable)';
+    testStatus.className = 'text-xs text-red-400';
   }
 }
 
@@ -137,40 +190,82 @@ async function sendMessage() {
 
   const botDiv = addBubble('Thinking…', 'bot');
   try {
-    const r = await fetch(`${API_BASE}/api/ai/ask`, {
+    const d = await api('/api/triggers', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ chatId, text })
+      body: JSON.stringify({ action: 'test', message: text })
     });
-    const d = await r.json();
-    if (d.ok) {
+    if (d.ok && d.reply) {
       botDiv.textContent = d.reply;
       botDiv.className = 'msg-bubble bot-msg';
       const saveBtn = document.createElement('button');
       saveBtn.textContent = 'Save as training word';
       saveBtn.className = 'text-xs text-blue-400 hover:text-blue-300 underline mt-2 ml-2 block';
       saveBtn.onclick = async () => {
-        await fetch(`${API_BASE}/api/quotes/save`, {
+        await api('/api/quotes/save', {
           method: 'POST',
-          headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({ text: d.reply, sender: 'training', timestamp: Date.now() })
         });
         saveBtn.textContent = 'Saved!';
         saveBtn.className = 'text-xs text-green-400 block';
-        savedQuotes.push(d.reply);
-        renderQuotes();
+        await loadQuotes();
       };
       botDiv.appendChild(saveBtn);
     } else {
       botDiv.className = 'msg-bubble err-msg';
-      botDiv.textContent = 'Error: ' + (d.error || 'AI failed');
+      botDiv.textContent = 'No training word matches that message.';
     }
   } catch (e) {
-      botDiv.className = 'msg-bubble err-msg';
+    botDiv.className = 'msg-bubble err-msg';
     botDiv.textContent = 'Error: ' + e.message;
   } finally {
     sendBtn.disabled = false;
     userInput.focus();
+  }
+}
+
+async function loadTriggers() {
+  try {
+    const d = await api('/api/triggers');
+    allTriggers = d.triggers || [];
+    renderTriggers();
+  } catch (e) {
+    triggersList.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-red-400">Failed to load triggers.</td></tr>';
+  }
+}
+
+function renderTriggers() {
+  const q = searchTriggers.value.toLowerCase();
+  const filtered = allTriggers.filter(t => t.keyword.toLowerCase().includes(q));
+  triggersList.innerHTML = '';
+  if (filtered.length === 0) {
+    triggersList.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-gray-500">No triggers found.</td></tr>';
+    return;
+  }
+  filtered.forEach(t => {
+    const replies = t.replies || (t.reply ? [t.reply] : []);
+    const tr = document.createElement('tr');
+    tr.className = 'trigger-row';
+    tr.innerHTML = `
+      <td><span class="kw">${escapeHtml(t.keyword)}</span></td>
+      <td><div class="rp">${replies.map(r => escapeHtml(r)).join('<br>')}</div></td>
+      <td class="text-right">
+        <button class="btn-sm bg-red-600 hover:bg-red-500 text-white" onclick="deleteTrigger(${t.id})">Delete</button>
+      </td>
+    `;
+    triggersList.appendChild(tr);
+  });
+}
+
+async function deleteTrigger(id) {
+  if (!confirm('Delete this training word?')) return;
+  try {
+    await api('/api/triggers', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'delete', id })
+    });
+    await loadTriggers();
+  } catch (e) {
+    alert('Failed to delete: ' + e.message);
   }
 }
 
@@ -191,7 +286,7 @@ async function importBulk() {
     try {
       const r = await fetch(`${API_BASE}/api/triggers`, {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'add', keyword: p.keyword, reply: p.reply })
       });
       const d = await r.json();
@@ -199,23 +294,23 @@ async function importBulk() {
     } catch (_) { return false; }
   }));
   const saved = results.filter(r => r.status === 'fulfilled' && r.value === true).length;
-  const errors = pairs.length - saved;
-  bulkHint.textContent = `Imported ${saved} training word${saved !== 1 ? 's' : ''}` + (errors ? ` (${errors} skipped)` : '');
+  const errs = pairs.length - saved;
+  bulkHint.textContent = `Imported ${saved} training word${saved !== 1 ? 's' : ''}` + (errs ? ` (${errs} skipped — duplicates)` : '');
   bulkInput.value = '';
+  await loadTriggers();
 }
 
 async function deleteAllTriggers() {
   if (!confirm('Delete ALL training words? This cannot be undone.')) return;
   try {
-    const r = await fetch(`${API_BASE}/api/triggers`, {
+    const d = await api('/api/triggers', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({ action: 'deleteAll' })
     });
-    const d = await r.json();
     if (d.ok) {
       bulkHint.textContent = 'All training words deleted.';
       bulkInput.value = '';
+      await loadTriggers();
     } else {
       bulkHint.textContent = 'Delete failed: ' + (d.error || 'unknown error');
     }
@@ -224,8 +319,18 @@ async function deleteAllTriggers() {
   }
 }
 
+async function loadQuotes() {
+  try {
+    const d = await api('/api/quotes');
+    savedQuotes = d.quotes || [];
+    renderQuotes();
+  } catch (e) {
+    quotesList.innerHTML = '<div class="text-gray-500 italic">Failed to load quotes.</div>';
+  }
+}
+
 async function clearQuotes() {
-  await fetch(`${API_BASE}/api/quotes/clear`, { method: 'POST' });
+  await api('/api/quotes/clear', { method: 'POST' });
   savedQuotes = [];
   renderQuotes();
 }
@@ -239,9 +344,13 @@ function renderQuotes() {
   savedQuotes.forEach((q) => {
     const div = document.createElement('div');
     div.className = 'bg-gray-800 border border-gray-600 rounded-xl p-4 flex items-center gap-3';
-    div.innerHTML = `<span class="saved-badge flex-shrink-0">&#10003;</span><div class="text-gray-200">${q}</div>`;
+    div.innerHTML = `<span class="saved-badge flex-shrink-0">&#10003;</span><div class="text-gray-200">${escapeHtml(q.text || q)}</div>`;
     quotesList.appendChild(div);
   });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 sendBtn.onclick = sendMessage;
@@ -250,10 +359,13 @@ bulkBtn.onclick = importBulk;
 clearBtn.onclick = () => { bulkInput.value = ''; bulkHint.textContent = ''; };
 clearQuotesBtn.onclick = clearQuotes;
 deleteAllBtn.onclick = deleteAllTriggers;
+window.deleteTrigger = deleteTrigger;
+searchTriggers.addEventListener('input', renderTriggers);
 
 checkStatus();
 setInterval(checkStatus, 30000);
-renderQuotes();
+loadTriggers();
+loadQuotes();
 </script>
 </body>
 </html>
