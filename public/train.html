@@ -87,6 +87,8 @@
       </div>
 
       <div class="flex gap-3 mb-6">
+        <input type="text" id="bulkChatId" placeholder="Chat ID (optional — applies to all imported)" value=""
+          class="flex-1 bg-gray-800 border border-gray-600 rounded-xl px-4 py-3 text-white text-base focus:ring-2 focus:ring-blue-500 outline-none transition" />
         <button id="bulkBtn" class="bg-green-600 hover:bg-green-500 text-white px-8 py-4 rounded-xl font-bold text-base transition shadow-lg shadow-green-900/20">Import Training Words</button>
         <button id="clearBtn" class="bg-gray-700 hover:bg-gray-600 text-white px-8 py-4 rounded-xl font-bold text-base transition">Clear</button>
         <button id="deleteAllBtn" class="bg-red-600 hover:bg-red-500 text-white px-8 py-4 rounded-xl font-bold text-base transition">Delete All</button>
@@ -97,7 +99,7 @@
         style="min-height: 140px;"
         oninput="this.style.height = 'auto'; this.style.height = Math.min(this.scrollHeight, 300) + 'px';"></textarea>
 
-      <p class="text-xs text-gray-500 mb-4">Format: <code class="text-blue-400">keyword|reply</code> · one per line · multiple replies for same keyword are allowed · add <code class="text-blue-400">|chatId</code> for one person only</p>
+      <p class="text-xs text-gray-500 mb-4">Format: <code class="text-blue-400">keyword|reply</code> · one per line · multiple replies for same keyword are allowed</p>
       <p id="bulkHint" class="text-xs text-gray-500 mb-6"></p>
 
       <div class="overflow-x-auto">
@@ -149,6 +151,7 @@ const clearBtn = document.getElementById('clearBtn');
 const clearQuotesBtn = document.getElementById('clearQuotesBtn');
 const deleteAllBtn = document.getElementById('deleteAllBtn');
 const contactSelect = document.getElementById('contactSelect');
+const bulkChatId = document.getElementById('bulkChatId');
 let savedQuotes = [];
 let allTriggers = [];
 
@@ -300,18 +303,19 @@ async function importBulk() {
   const pairs = [];
   let errors = 0;
   for (const line of lines) {
-    const parts = line.split('|');
-    if (parts.length < 2) { errors++; continue; }
-    pairs.push({ keyword: parts[0].trim().toLowerCase(), reply: parts[1].trim(), chatId: parts[2] ? parts[2].trim() : null });
+    const idx = line.indexOf('|');
+    if (idx === -1) { errors++; continue; }
+    pairs.push({ keyword: line.slice(0, idx).trim().toLowerCase(), reply: line.slice(idx + 1).trim() });
   }
   if (pairs.length === 0) { bulkHint.textContent = 'No valid keyword|reply pairs found.'; return; }
   bulkHint.textContent = 'Importing ' + pairs.length + ' words…';
+  const sharedChatId = bulkChatId.value.trim() || null;
   const results = await Promise.allSettled(pairs.map(async (p) => {
     try {
       const r = await fetch(`${API_BASE}/api/triggers`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'add', keyword: p.keyword, reply: p.reply, chatId: p.chatId })
+        body: JSON.stringify({ action: 'add', keyword: p.keyword, reply: p.reply, chatId: sharedChatId })
       });
       const d = await r.json();
       return d.ok;
@@ -382,7 +386,7 @@ function escapeHtml(s) {
 sendBtn.onclick = sendMessage;
 userInput.addEventListener('keypress', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
 bulkBtn.onclick = importBulk;
-clearBtn.onclick = () => { bulkInput.value = ''; bulkInput.style.height = '140px'; bulkHint.textContent = ''; };
+clearBtn.onclick = () => { bulkInput.value = ''; bulkInput.style.height = '140px'; bulkChatId.value = ''; bulkHint.textContent = ''; };
 clearQuotesBtn.onclick = clearQuotes;
 deleteAllBtn.onclick = deleteAllTriggers;
 window.deleteTrigger = deleteTrigger;
