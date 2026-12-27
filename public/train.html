@@ -16,7 +16,7 @@
   .status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
   .online { background: #22c55e; box-shadow: 0 0 10px #22c55e; }
   .offline { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
-  textarea { resize: vertical; font-family: inherit; }
+  textarea { resize: vertical; font-family: inherit; max-h-[300px]; overflow-y: auto; }
   .trigger-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #374151; }
   .trigger-row:last-child { border-bottom: none; }
   .kw { font-weight: 600; color: #60a5fa; }
@@ -61,8 +61,9 @@
 
       <div class="flex flex-col sm:flex-row gap-3">
         <textarea id="userInput" rows="3" placeholder="Type a message (e.g. how far na, wetin happen, no wahala)..."
-          class="flex-1 bg-gray-800 border border-gray-600 rounded-xl px-5 py-4 text-white text-base focus:ring-2 focus:ring-blue-500 outline-none transition"
-          oninput="this.style.height = 'auto'; this.style.height = this.scrollHeight + 'px';"></textarea>
+          class="flex-1 bg-gray-800 border border-gray-600 rounded-xl px-5 py-4 text-gray-200 text-base focus:ring-2 focus:ring-blue-500 outline-none transition"
+          style="max-h-[200px]; overflow-y: auto;"
+          oninput="this.style.height = 'auto'; this.style.height = Math.min(this.scrollHeight, 200) + 'px';"></textarea>
         <button id="sendBtn" class="bg-blue-600 hover:bg-blue-500 text-white px-10 py-4 rounded-xl font-bold text-base transition shadow-lg shadow-blue-900/20">Send</button>
       </div>
       <p class="text-xs text-gray-500 mt-2">Press Enter to send · Shift+Enter for new line</p>
@@ -88,8 +89,9 @@
       </div>
 
       <textarea id="bulkInput" rows="6" placeholder="Paste one keyword|reply per line&#10;how far na|I dey fine, thank you&#10;wetin dey sup|Nothing much, just chilling&#10;hi|Hey!&#10;hi|How are you doing today?"
-        class="w-full bg-gray-800 border border-gray-600 rounded-xl px-5 py-4 text-white text-base focus:ring-2 focus:ring-blue-500 outline-none transition mb-6"
-        oninput="this.style.height = 'auto'; this.style.height = this.scrollHeight + 'px';"></textarea>
+        class="w-full bg-gray-800 border border-gray-600 rounded-xl px-5 py-4 text-gray-200 text-base focus:ring-2 focus:ring-blue-500 outline-none transition mb-6"
+        style="min-height: 140px;"
+        oninput="this.style.height = 'auto'; this.style.height = Math.min(this.scrollHeight, 300) + 'px';"></textarea>
 
       <p class="text-xs text-gray-500 mb-4">Format: <code class="text-blue-400">keyword|reply</code> · one per line · multiple replies for same keyword are allowed</p>
       <p id="bulkHint" class="text-xs text-gray-500 mb-6"></p>
@@ -297,6 +299,7 @@ async function importBulk() {
   const errs = pairs.length - saved;
   bulkHint.textContent = `Imported ${saved} training word${saved !== 1 ? 's' : ''}` + (errs ? ` (${errs} skipped — duplicates)` : '');
   bulkInput.value = '';
+  bulkInput.style.height = '140px';
   await loadTriggers();
 }
 
@@ -310,6 +313,7 @@ async function deleteAllTriggers() {
     if (d.ok) {
       bulkHint.textContent = 'All training words deleted.';
       bulkInput.value = '';
+      bulkInput.style.height = '140px';
       await loadTriggers();
     } else {
       bulkHint.textContent = 'Delete failed: ' + (d.error || 'unknown error');
@@ -356,7 +360,7 @@ function escapeHtml(s) {
 sendBtn.onclick = sendMessage;
 userInput.addEventListener('keypress', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
 bulkBtn.onclick = importBulk;
-clearBtn.onclick = () => { bulkInput.value = ''; bulkHint.textContent = ''; };
+clearBtn.onclick = () => { bulkInput.value = ''; bulkInput.style.height = '140px'; bulkHint.textContent = ''; };
 clearQuotesBtn.onclick = clearQuotes;
 deleteAllBtn.onclick = deleteAllTriggers;
 window.deleteTrigger = deleteTrigger;
