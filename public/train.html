@@ -33,17 +33,7 @@
     </div>
 
     <div class="bg-gray-900/50 border border-gray-800 rounded-xl p-6 mb-6 shadow-lg">
-      <div class="flex gap-3 mb-4">
-        <input type="text" id="chatId" placeholder="Chat ID (e.g. test@bot)" value="test@bot" class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-blue-500 outline-none" />
-        <select id="personality" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-blue-500 outline-none">
-          <option value="sarcastic_teen">Sarcastic Teen</option>
-          <option value="professional">Professional</option>
-          <option value="customer_support">Customer Support</option>
-          <option value="tech_expert">Tech Expert</option>
-          <option value="motivational">Motivational Coach</option>
-          <option value="mysterious">Mysterious Oracle</option>
-        </select>
-      </div>
+      <input type="text" id="chatId" placeholder="Chat ID (leave blank for default)" value="" class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-blue-500 outline-none" />
 
       <div id="chatArea" class="space-y-3 max-h-[400px] overflow-y-auto pr-2 mb-4">
         <div class="bot-msg msg-bubble mb-1">Welcome! Type a message below to test the bot. Try Nigerian Pidgin like <em>"How far na"</em> or <em>"Wetin dey sup"</em>.</div>
@@ -88,18 +78,7 @@ async function checkStatus() {
   }
 }
 
-async function setPersonality() {
-  const sel = document.getElementById('personality');
-  try {
-    await fetch(`${API_BASE}/api/settings/ai-prompt`, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ personality: sel.value })
-    });
-  } catch (e) { console.error(e); }
-}
-
-function addBubble(text, who) {
+async function sendMessage() {
   const div = document.createElement('div');
   div.className = 'msg-bubble ' + (who === 'user' ? 'user-msg' : 'bot-msg');
   div.textContent = text;
@@ -118,7 +97,6 @@ async function sendMessage() {
 
   const botDiv = addBubble('Thinking...', 'bot');
   try {
-    await setPersonality();
     const r = await fetch(`${API_BASE}/api/ai/ask`, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
