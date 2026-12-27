@@ -37,6 +37,11 @@ state.store = storeModule.loadStore();
         }
     }
 
+    if (state.store.commandPrefix) {
+        config.PREFIX = state.store.commandPrefix;
+        console.log('Command prefix set to:', config.PREFIX);
+    }
+
     startBot();
 })();
 
