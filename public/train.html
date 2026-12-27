@@ -185,8 +185,7 @@ async function importBulk() {
   }
   if (pairs.length === 0) { bulkHint.textContent = 'No valid keyword|reply pairs found.'; return; }
   bulkHint.textContent = 'Importing ' + pairs.length + ' words…';
-  let saved = 0;
-  for (const p of pairs) {
+  const results = await Promise.allSettled(pairs.map(async (p) => {
     try {
       const r = await fetch(`${API_BASE}/api/triggers`, {
         method: 'POST',
@@ -194,9 +193,11 @@ async function importBulk() {
         body: JSON.stringify({ action: 'add', keyword: p.keyword, reply: p.reply })
       });
       const d = await r.json();
-      if (d.ok) saved++;
-    } catch (_) { errors++; }
-  }
+      return d.ok;
+    } catch (_) { return false; }
+  }));
+  const saved = results.filter(r => r.status === 'fulfilled' && r.value === true).length;
+  const errors = pairs.length - saved;
   bulkHint.textContent = `Imported ${saved} training word${saved !== 1 ? 's' : ''}` + (errors ? ` (${errors} skipped)` : '');
   bulkInput.value = '';
 }
