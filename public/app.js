@@ -1,4 +1,4 @@
-const POLL_MS = 1000;
+const POLL_MS = 10000;
 let lastQrToken = null;
 let lastQrUpdatedAt = 0;
 let lastChatKey = '';
@@ -627,7 +627,14 @@ el('triggerList').addEventListener('click', (e) => {
 
 // ══ INIT ═══════════════════════════════════════════════════════════════════════
 refresh();
-setInterval(refresh, POLL_MS);
+
+// Sequential poll: never overlap requests. SSE handles real-time updates;
+// this is just a slow fallback to re-sync status.
+async function pollLoop() {
+    await refresh();
+    setTimeout(pollLoop, POLL_MS);
+}
+pollLoop();
 
 if (typeof EventSource !== 'undefined') {
     eventSource = new EventSource('/api/events');
