@@ -49,6 +49,10 @@
 
       <div class="flex flex-col lg:flex-row lg:items-start gap-4 mb-6">
         <div class="flex-1 lg:flex-none lg:w-96">
+          <label class="block text-sm font-semibold text-gray-300 mb-2">Contact</label>
+          <select id="contactSelect" class="w-full bg-gray-800 border border-gray-600 rounded-xl px-4 py-3 text-white text-base focus:ring-2 focus:ring-blue-500 outline-none transition mb-3">
+            <option value="">Pick a saved contact (or type below)</option>
+          </select>
           <label class="block text-sm font-semibold text-gray-300 mb-2">Chat ID (leave blank for default)</label>
           <input type="text" id="chatId" placeholder="e.g. 2348012345678@s.whatsapp.net" value=""
             class="w-full bg-gray-800 border border-gray-600 rounded-xl px-4 py-3 text-white text-base focus:ring-2 focus:ring-blue-500 outline-none transition" />
@@ -144,6 +148,7 @@ const searchTriggers = document.getElementById('searchTriggers');
 const clearBtn = document.getElementById('clearBtn');
 const clearQuotesBtn = document.getElementById('clearQuotesBtn');
 const deleteAllBtn = document.getElementById('deleteAllBtn');
+const contactSelect = document.getElementById('contactSelect');
 let savedQuotes = [];
 let allTriggers = [];
 
@@ -169,6 +174,23 @@ async function checkStatus() {
     statusText.className = 'text-red-400';
     testStatus.textContent = '(server unreachable)';
     testStatus.className = 'text-xs text-red-400';
+  }
+}
+
+async function loadContacts() {
+  try {
+    const d = await api('/api/contacts');
+    const contacts = d.contacts || [];
+    contactSelect.innerHTML = '<option value="">Pick a saved contact (or type below)</option>';
+    contacts.forEach(c => {
+      const name = c.name || c.jid;
+      const option = document.createElement('option');
+      option.value = c.jid;
+      option.textContent = name + ' (' + c.jid + ')';
+      contactSelect.appendChild(option);
+    });
+  } catch (e) {
+    contactSelect.innerHTML = '<option value="">Contacts unavailable</option>';
   }
 }
 
@@ -365,9 +387,13 @@ clearQuotesBtn.onclick = clearQuotes;
 deleteAllBtn.onclick = deleteAllTriggers;
 window.deleteTrigger = deleteTrigger;
 searchTriggers.addEventListener('input', renderTriggers);
+contactSelect.addEventListener('change', () => {
+  document.getElementById('chatId').value = contactSelect.value || '';
+});
 
 checkStatus();
 setInterval(checkStatus, 30000);
+loadContacts();
 loadTriggers();
 loadQuotes();
 </script>
