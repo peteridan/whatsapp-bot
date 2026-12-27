@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bot Training Center</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+<style>
+  body { font-family: 'Inter', sans-serif; background: #0b0c10; color: #e5e7eb; }
+  .msg-bubble { max-w-xs sm:max-w-md; padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.5; }
+  .user-msg { background: #2563eb; color: #fff; margin-left: auto; border-bottom-right-radius: 4px; }
+  .bot-msg { background: #1f2937; color: #e5e7eb; margin-right: auto; border-bottom-left-radius: 4px; border: 1px solid #374151; }
+  .saved-badge { background: #16a34a; color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 10px; }
+  .err-msg { background: #dc2626; color: #fff; margin-left: auto; border-bottom-right-radius: 4px; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+  .offline { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+  textarea { resize: vertical; }
+</style>
+</head>
+<body class="min-h-screen flex flex-col py-8 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-2xl mx-auto">
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h1 class="text-2xl font-bold text-white">Bot Training Center</h1>
+        <p class="text-gray-400 text-sm">Type Nigerian Pidgin / slang messages. The bot replies via AI. Save good responses to train it.</p>
+      </div>
+      <div class="flex items-center gap-2 text-sm">
+        <span id="statusDot" class="status-dot offline"></span>
+        <span id="statusText" class="text-gray-400">Checking bot...</span>
+      </div>
+    </div>
+
+    <div class="bg-gray-900/50 border border-gray-800 rounded-xl p-6 mb-6 shadow-lg">
+      <div class="flex gap-3 mb-4">
+        <input type="text" id="chatId" placeholder="Chat ID (e.g. test@bot)" value="test@bot" class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-blue-500 outline-none" />
+        <select id="personality" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-blue-500 outline-none">
+          <option value="sarcastic_teen">Sarcastic Teen</option>
+          <option value="professional">Professional</option>
+          <option value="customer_support">Customer Support</option>
+          <option value="tech_expert">Tech Expert</option>
+          <option value="motivational">Motivational Coach</option>
+          <option value="mysterious">Mysterious Oracle</option>
+        </select>
+      </div>
+
+      <div id="chatArea" class="space-y-3 max-h-[400px] overflow-y-auto pr-2 mb-4">
+        <div class="bot-msg msg-bubble mb-1">Welcome! Type a message below to test the bot. Try Nigerian Pidgin like <em>"How far na"</em> or <em>"Wetin dey sup"</em>.</div>
+      </div>
+
+      <div class="flex gap-2">
+        <input type="text" id="userInput" placeholder="Type a message (e.g. how far na, wetin happen)..." class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-blue-500 outline-none" />
+        <button id="sendBtn" class="bg-blue-600 hover:bg-blue-500 text-white px-6 py-3 rounded-lg font-semibold transition">Send</button>
+      </div>
+      <p id="charHint" class="text-xs text-gray-500 mt-2">Press Enter to send</p>
+    </div>
+
+    <div class="bg-gray-900/50 border border-gray-800 rounded-xl p-6 shadow-lg">
+      <h2 class="text-lg font-bold text-white mb-4">Saved Training Quotes</h2>
+      <div id="quotesList" class="space-y-2 text-sm text-gray-300">
+        <div class="text-gray-500 italic">No quotes saved yet. Send a message and click "Save" on a good response.</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const API_BASE = '';
+const chatArea = document.getElementById('chatArea');
+const userInput = document.getElementById('userInput');
+const sendBtn = document.getElementById('sendBtn');
+const statusDot = document.getElementById('statusDot');
+const statusText = document.getElementById('statusText');
+const quotesList = document.getElementById('quotesList');
+let savedQuotes = [];
+
+async function checkStatus() {
+  try {
+    const r = await fetch(`${API_BASE}/api/status`);
+    const d = await r.json();
+    statusDot.className = d.online ? 'status-dot online' : 'status-dot offline';
+    statusText.textContent = d.online ? 'Bot online' : 'Bot offline';
+    statusText.className = d.online ? 'text-green-400' : 'text-red-400';
+  } catch (e) {
+    statusDot.className = 'status-dot offline';
+    statusText.textContent = 'Cannot reach server';
+    statusText.className = 'text-red-400';
+  }
+}
+
+async function setPersonality() {
+  const sel = document.getElementById('personality');
+  try {
+    await fetch(`${API_BASE}/api/settings/ai-prompt`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ personality: sel.value })
+    });
+  } catch (e) { console.error(e); }
+}
+
+function addBubble(text, who) {
+  const div = document.createElement('div');
+  div.className = 'msg-bubble ' + (who === 'user' ? 'user-msg' : 'bot-msg');
+  div.textContent = text;
+  chatArea.appendChild(div);
+  chatArea.scrollTop = chatArea.scrollHeight;
+  return div;
+}
+
+async function sendMessage() {
+  const text = userInput.value.trim();
+  if (!text) return;
+  const chatId = document.getElementById('chatId').value.trim() || 'test@bot';
+  userInput.value = '';
+  sendBtn.disabled = true;
+  addBubble(text, 'user');
+
+  const botDiv = addBubble('Thinking...', 'bot');
+  try {
+    await setPersonality();
+    const r = await fetch(`${API_BASE}/api/ai/ask`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ chatId, text })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      botDiv.textContent = d.reply;
+      botDiv.className = 'msg-bubble bot-msg';
+      const saveBtn = document.createElement('button');
+      saveBtn.textContent = 'Save good response';
+      saveBtn.className = 'text-xs text-blue-400 hover:text-blue-300 underline mt-2 ml-2';
+      saveBtn.onclick = async () => {
+        await fetch(`${API_BASE}/api/quotes/save`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ text: d.reply, sender: 'training', timestamp: Date.now() })
+        });
+        saveBtn.textContent = 'Saved!';
+        saveBtn.className = 'text-xs text-green-400';
+        savedQuotes.push(d.reply);
+        renderQuotes();
+      };
+      botDiv.appendChild(saveBtn);
+    } else {
+      botDiv.className = 'msg-bubble err-msg';
+      botDiv.textContent = 'Error: ' + (d.error || 'AI failed');
+    }
+  } catch (e) {
+    botDiv.className = 'msg-bubble err-msg';
+    botDiv.textContent = 'Error: ' + e.message;
+  } finally {
+    sendBtn.disabled = false;
+    userInput.focus();
+  }
+}
+
+function renderQuotes() {
+  quotesList.innerHTML = '';
+  if (savedQuotes.length === 0) {
+    quotesList.innerHTML = '<div class="text-gray-500 italic">No quotes saved yet.</div>';
+    return;
+  }
+  savedQuotes.forEach((q, i) => {
+    const div = document.createElement('div');
+    div.className = 'bg-gray-800 border border-gray-700 rounded-lg p-3';
+    div.innerHTML = `<span class="saved-badge">&#10003;</span> ${q}`;
+    quotesList.appendChild(div);
+  });
+}
+
+sendBtn.onclick = sendMessage;
+userInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMessage(); });
+
+checkStatus();
+setInterval(checkStatus, 30000);
+renderQuotes();
+</script>
+</body>
+</html>
