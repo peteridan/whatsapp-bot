@@ -93,7 +93,7 @@
         style="min-height: 140px;"
         oninput="this.style.height = 'auto'; this.style.height = Math.min(this.scrollHeight, 300) + 'px';"></textarea>
 
-      <p class="text-xs text-gray-500 mb-4">Format: <code class="text-blue-400">keyword|reply</code> · one per line · multiple replies for same keyword are allowed</p>
+      <p class="text-xs text-gray-500 mb-4">Format: <code class="text-blue-400">keyword|reply</code> · one per line · multiple replies for same keyword are allowed · add <code class="text-blue-400">|chatId</code> for one person only</p>
       <p id="bulkHint" class="text-xs text-gray-500 mb-6"></p>
 
       <div class="overflow-x-auto">
@@ -194,7 +194,7 @@ async function sendMessage() {
   try {
     const d = await api('/api/triggers', {
       method: 'POST',
-      body: JSON.stringify({ action: 'test', message: text })
+      body: JSON.stringify({ action: 'test', message: text, chatId })
     });
     if (d.ok && d.reply) {
       botDiv.textContent = d.reply;
@@ -278,9 +278,9 @@ async function importBulk() {
   const pairs = [];
   let errors = 0;
   for (const line of lines) {
-    const idx = line.indexOf('|');
-    if (idx === -1) { errors++; continue; }
-    pairs.push({ keyword: line.slice(0, idx).trim().toLowerCase(), reply: line.slice(idx + 1).trim() });
+    const parts = line.split('|');
+    if (parts.length < 2) { errors++; continue; }
+    pairs.push({ keyword: parts[0].trim().toLowerCase(), reply: parts[1].trim(), chatId: parts[2] ? parts[2].trim() : null });
   }
   if (pairs.length === 0) { bulkHint.textContent = 'No valid keyword|reply pairs found.'; return; }
   bulkHint.textContent = 'Importing ' + pairs.length + ' words…';
@@ -289,7 +289,7 @@ async function importBulk() {
       const r = await fetch(`${API_BASE}/api/triggers`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'add', keyword: p.keyword, reply: p.reply })
+        body: JSON.stringify({ action: 'add', keyword: p.keyword, reply: p.reply, chatId: p.chatId })
       });
       const d = await r.json();
       return d.ok;
